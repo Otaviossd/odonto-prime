@@ -89,7 +89,7 @@ footer.ft{background:#061445;color:#c5d1f2;padding:64px 0 30px;font-size:14.5px}
   <div><b class="num" id="f-desde">₲ 200.000</b><span>desde, por mes</span></div>
   <div><b class="num">4</b><span>integrantes en un solo plan</span></div>
   <div><b class="num">24 h</b><span>urgencias con tu tarjeta</span></div>
-  <div><b class="num">30%</b><span>de descuento en tratamientos</span></div>
+  <div><b class="num"><small class="pre">hasta</small>30%</b><span>de descuento en tratamientos</span></div>
 </div></div>
 
 <section class="s thesis" style="margin-top:90px">
@@ -316,6 +316,8 @@ footer.ft{background:#061445;color:#c5d1f2;padding:64px 0 30px;font-size:14.5px}
 </style>
 <div id="ov-root"></div>
 <style>
+.facts b .pre{font-size:.5em;font-weight:600;letter-spacing:.02em;margin-right:5px;vertical-align:.18em;opacity:.85}
+.ptabs button svg{display:none}
 .login .frm .box{border:0;background:none;border-radius:0}
 .login .err:empty{display:none}
 
@@ -481,12 +483,15 @@ footer.ft{background:#061445;color:#c5d1f2;padding:64px 0 30px;font-size:14.5px}
   .tbl td:empty{display:none}
   .tbl-w{border-radius:18px}
 
-  /* panel paciente: barra inferior tipo app */
-  #v-paciente{padding-bottom:calc(74px + env(safe-area-inset-bottom))}
-  .ptop .wrap{flex-wrap:nowrap;height:58px;padding-top:0;padding-bottom:0}
-  .ptabs{position:fixed;left:0;right:0;bottom:0;z-index:50;margin:0;width:auto;order:0;display:grid;grid-template-columns:repeat(6,1fr);gap:0;background:rgba(255,255,255,.96);backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
-  .ptabs button{padding:10px 2px;font-size:11.5px;border-radius:12px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .ptabs button.on{background:var(--sky);color:var(--blue)}
+  /* panel paciente: menú arriba, en cuadrícula con íconos */
+  .ptop{position:relative}
+  .ptop .wrap{flex-wrap:wrap;height:auto;padding-top:10px;padding-bottom:14px;row-gap:12px}
+  .ptop .who{margin-left:auto}
+  .ptabs{order:3;flex:0 0 100%;margin:0;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;overflow:visible}
+  .ptabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:12px 4px 10px;border:1px solid var(--line);background:#F6F8FE;border-radius:16px;font:600 13px var(--fd);color:#1d2a52;white-space:nowrap;transition:.15s}
+  .ptabs button svg{display:block;color:var(--blue2)}
+  .ptabs button.on{background:var(--blue2);border-color:var(--blue2);color:#fff;box-shadow:0 10px 22px -12px rgba(31,91,255,.7)}
+  .ptabs button.on svg{color:#fff}
 
   /* admin: menú superior con salir */
   .side .me{display:flex!important;align-items:center;gap:14px;margin:0 0 0 6px;border:0;padding:0 8px;font-size:0;flex:none}
@@ -783,7 +788,7 @@ let pendingGo=null;
 window.addEventListener('hashchange',route);
 
 /* ---------- área del paciente ---------- */
-let pTab='inicio';const PT=[['inicio','Inicio'],['agendar','Agendar'],['turnos','Mis turnos'],['familia','Mi familia'],['pagos','Pagos'],['perfil','Mi perfil']];
+let pTab='inicio';const PTI={"inicio": "<path d=\"M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z\"/>", "agendar": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2.5\"/><path d=\"M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5\"/>", "turnos": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3.2 2\"/>", "familia": "<circle cx=\"9\" cy=\"8\" r=\"3.5\"/><path d=\"M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6\"/><circle cx=\"17\" cy=\"9\" r=\"2.5\"/><path d=\"M16.5 14.3c2.9.3 5 2.4 5 5.7\"/>", "pagos": "<rect x=\"2.5\" y=\"5\" width=\"19\" height=\"14\" rx=\"2.5\"/><path d=\"M2.5 10h19M6 15h4\"/>", "perfil": "<circle cx=\"12\" cy=\"8\" r=\"4\"/><path d=\"M4 21c0-4 3.6-7 8-7s8 3 8 7\"/>"};const PT=[['inicio','Inicio'],['agendar','Agendar'],['turnos','Mis turnos'],['familia','Mi familia'],['pagos','Pagos'],['perfil','Mi perfil']];
 let bk={person:null,type:'Limpieza',date:null,time:null};
 const me=()=>mem(session.id);
 function statusAlert(m){const s=status(m),e=coverage(m);
@@ -792,7 +797,7 @@ function statusAlert(m){const s=status(m),e=coverage(m);
   if(s==='pendiente')return`<div class="alert warn"><span><b>Tu primer pago está pendiente.</b> Tu tarjeta se activa cuando se registre el pago.</span><button class="btn sm" data-act="p-tab" data-t="pagos">Ver cómo pagar</button></div>`;
   if(s==='suspendido')return`<div class="alert bad"><span><b>Tu plan está suspendido.</b> Escribinos por WhatsApp al ${esc(DB.config.wa)} para reactivarlo.</span></div>`;return''}
 function renderPaciente(){const m=me();if(!m)return;
-  $('#ptabs').innerHTML=PT.map(([k,l])=>`<button class="${k===pTab?'on':''}" data-act="p-tab" data-t="${k}">${l}</button>`).join('');
+  $('#ptabs').innerHTML=PT.map(([k,l])=>`<button class="${k===pTab?'on':''}" data-act="p-tab" data-t="${k}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${PTI[k]||''}</svg><span>${l}</span></button>`).join('');
   $('#pwho').innerHTML=`<div class="av" aria-hidden="true">${ini(m.name)}</div><button class="lnk" data-act="logout">Salir</button>`;
   const B=$('#pbody'),pl=plan(m.plan),st=status(m),end=coverage(m),first=esc(m.name.split(' ')[0]);
   const upcoming=DB.appts.filter(a=>a.memberId===m.id&&a.status!=='cancelado'&&a.status!=='atendido'&&a.date>=ymd(TODAY)).sort((a,b)=>(a.date+a.time)<(b.date+b.time)?-1:1);
